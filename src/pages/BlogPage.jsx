@@ -640,7 +640,10 @@ export default function BlogPage({ onOpenQuote, isRootSlug = false }) {
           overflow: hidden;
         }
         .xc-blog-load-more-btn {
-          padding: 14px 36px;
+          align-self: center;
+          width: auto;
+          max-width: fit-content;
+          padding: 13px 32px;
           border-radius: 999px;
           background-color: #121212;
           color: #ffffff;
@@ -1131,9 +1134,11 @@ export default function BlogPage({ onOpenQuote, isRootSlug = false }) {
             font-size: 12px;
           }
           .xc-blog-load-more-btn {
-            padding: 12px 28px;
-            font-size: 14px;
-            width: 100%;
+            padding: 11px 24px;
+            font-size: 13.5px;
+            width: auto;
+            max-width: fit-content;
+            align-self: center;
           }
           .xc-detail-hero-section {
             padding: 105px 14px 24px;

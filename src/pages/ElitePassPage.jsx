@@ -201,7 +201,7 @@ function ElitePassRow({ item }) {
                 margin: 0
               }}
             >
-              ⚙️ Overview
+              Overview
             </h3>
             <div
               style={{
@@ -252,7 +252,7 @@ function ElitePassRow({ item }) {
                 margin: 0
               }}
             >
-              🚀 Features
+              Features
             </h3>
             <div
               style={{

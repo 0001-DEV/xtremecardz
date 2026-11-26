@@ -350,20 +350,6 @@ export default function IdentifyStructure({ onOpenQuote }) {
                   zIndex: 2
                 }}
               >
-                <div
-                  style={{
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '50%',
-                    backgroundColor: 'rgba(207, 163, 75, 0.22)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0
-                  }}
-                >
-                  <Sparkles size={18} color="#cfa34b" />
-                </div>
                 <span
                   style={{
                     fontSize: '15px',

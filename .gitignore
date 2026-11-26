@@ -24,3 +24,9 @@ dist-ssr
 *.sw?
 
 push-to-github.bat
+*.zip
+archive/
+scripts/check_*.py
+scripts/find_*.py
+scripts/inspect_*.py
+scripts/read_*.py

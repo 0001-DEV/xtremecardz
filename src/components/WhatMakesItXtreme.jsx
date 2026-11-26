@@ -77,7 +77,6 @@ export default function WhatMakesItXtreme({ onOpenQuote }) {
               marginBottom: '16px'
             }}
           >
-            <Sparkles size={14} />
             <span>What makes it Xtreme</span>
           </div>
 

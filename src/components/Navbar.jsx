@@ -201,6 +201,7 @@ export default function Navbar({ onOpenQuote }) {
             }}
           >
             <span
+              className="nav-logo-text"
               style={{
                 fontFamily: "var(--font-heading)",
                 fontWeight: 700,
@@ -276,6 +277,7 @@ export default function Navbar({ onOpenQuote }) {
               onClick={() => onOpenQuote("Navbar CTA")}
               onMouseEnter={() => setBtnHovered(true)}
               onMouseLeave={() => setBtnHovered(false)}
+              className="nav-cta-btn"
               style={{
                 background: btnHovered
                   ? "linear-gradient(90deg, rgb(25, 163, 255) 0%, rgb(215, 64, 223) 51.4991554054054%, rgb(255, 174, 74) 100%)"
@@ -457,14 +459,68 @@ export default function Navbar({ onOpenQuote }) {
             display: none !important;
           }
         }
+
         @media (max-width: 859px) {
           .nav-pill-container {
-            width: calc(100vw - 32px) !important;
+            width: calc(100vw - 24px) !important;
+            max-width: calc(100vw - 24px) !important;
+            padding: 7px 10px 7px 16px !important;
+            border-radius: 22px !important;
             left: 0 !important;
             transform: none !important;
           }
           .desktop-nav {
             display: none !important;
+          }
+          .nav-cta-btn {
+            padding: 7px 14px 6px !important;
+            font-size: 13px !important;
+            min-width: auto !important;
+            line-height: 1.3em !important;
+            border-radius: 9999px !important;
+          }
+          .mobile-toggle {
+            width: 34px !important;
+            height: 34px !important;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .nav-pill-container {
+            width: calc(100vw - 18px) !important;
+            max-width: calc(100vw - 18px) !important;
+            padding: 6px 8px 6px 14px !important;
+          }
+          .nav-logo-text {
+            font-size: 16.5px !important;
+          }
+          .nav-cta-btn {
+            padding: 6px 12px 5px !important;
+            font-size: 12px !important;
+            letter-spacing: -0.01em !important;
+            border-radius: 9999px !important;
+          }
+          .mobile-toggle {
+            width: 32px !important;
+            height: 32px !important;
+          }
+        }
+
+        @media (max-width: 370px) {
+          .nav-pill-container {
+            padding: 5px 6px 5px 12px !important;
+          }
+          .nav-logo-text {
+            font-size: 15px !important;
+          }
+          .nav-cta-btn {
+            padding: 5px 9px 5px !important;
+            font-size: 11px !important;
+            letter-spacing: -0.02em !important;
+          }
+          .mobile-toggle {
+            width: 30px !important;
+            height: 30px !important;
           }
         }
       `}</style>

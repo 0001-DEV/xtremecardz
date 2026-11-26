@@ -1,32 +1,46 @@
-import { getAsset } from '../assets/assetUrl';
 import React, { useState } from 'react';
 import { Shield, Sparkles, Users, Key, Award } from 'lucide-react';
-import greenImg from '../assets/green.webp';
+import bentoCorporateImg from '../assets/bento-corporate-id.webp';
+import bentoStaffImg from '../assets/bento-staff-ids.webp';
+import bentoAccessImg from '../assets/bento-access-cards.webp';
+import bentoMembershipImg from '../assets/bento-membership.webp';
 
 const CATEGORIES = [
   {
     id: 'corporate',
     label: 'Corporate ID',
     icon: Shield,
-    image: greenImg
+    image: bentoCorporateImg,
+    description: 'For professionals who care about how they show up, connect, and represent their organization.',
+    stat: '100%',
+    statLabel: 'Consistency'
   },
   {
     id: 'staff',
     label: 'Staff IDs',
     icon: Users,
-    image: getAsset('card-metal-business-front.png')
+    image: bentoStaffImg,
+    description: 'For organizations that want every employee to carry their identity with pride.',
+    stat: '10K+',
+    statLabel: 'Staff served'
   },
   {
     id: 'access',
     label: 'Access cards',
     icon: Key,
-    image: getAsset('card-24k-mirror-gold.jpg')
+    image: bentoAccessImg,
+    description: 'Secure access, seamless entry, and better control for every space.',
+    stat: '100%',
+    statLabel: 'Smart access technology'
   },
   {
     id: 'membership',
     label: 'Membership',
     icon: Award,
-    image: greenImg
+    image: bentoMembershipImg,
+    description: 'For communities built around shared interests, values, and experiences.',
+    stat: '1K+',
+    statLabel: 'Institutions served'
   }
 ];
 
@@ -106,7 +120,7 @@ export default function FeaturesBento({ onOpenQuote }) {
                 color: '#131515'
               }}
             >
-              Custom corporate card built first around your organisation
+              Custom corporate card built around your organisation
             </h2>
 
             {/* Interactive Category Selector: Corporate ID, Staff IDs, Access cards, Membership */}
@@ -201,7 +215,7 @@ export default function FeaturesBento({ onOpenQuote }) {
               style={{
                 position: 'absolute',
                 inset: 0,
-                background: 'linear-gradient(to top, rgba(19, 21, 21, 0.6) 0%, rgba(19, 21, 21, 0.15) 50%, transparent 100%)',
+                background: 'linear-gradient(to top, rgba(19, 21, 21, 0.7) 0%, rgba(19, 21, 21, 0.18) 50%, transparent 100%)',
                 pointerEvents: 'none'
               }}
             />
@@ -209,6 +223,7 @@ export default function FeaturesBento({ onOpenQuote }) {
             {/* Combined Glassmorphism Container with Total Transparency */}
             <div
               className="picture-glass-box"
+              key={`overlay-${currentCategoryData.id}`}
               style={{
                 position: 'absolute',
                 bottom: '24px',
@@ -216,14 +231,15 @@ export default function FeaturesBento({ onOpenQuote }) {
                 zIndex: 3,
                 maxWidth: '460px',
                 width: 'calc(100% - 48px)',
-                backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                backdropFilter: 'blur(24px)',
-                WebkitBackdropFilter: 'blur(24px)',
-                border: '1px solid rgba(255, 255, 255, 0.28)',
+                backgroundColor: 'rgba(19, 21, 21, 0.35)',
+                backdropFilter: 'blur(30px)',
+                WebkitBackdropFilter: 'blur(30px)',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: '20px',
-                padding: '24px 28px',
-                boxShadow: '0 12px 36px 0 rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.15)',
-                textAlign: 'left'
+                padding: '28px 30px',
+                boxShadow: '0 12px 36px 0 rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.1)',
+                textAlign: 'left',
+                animation: 'fadeInImage 0.35s ease forwards'
               }}
             >
               <h3
@@ -236,7 +252,7 @@ export default function FeaturesBento({ onOpenQuote }) {
                   textShadow: '0 2px 8px rgba(0, 0, 0, 0.5)'
                 }}
               >
-                For professionals who care about how they show up, connect, and represent their organization.
+                {currentCategoryData.description}
               </h3>
 
               <div
@@ -256,7 +272,7 @@ export default function FeaturesBento({ onOpenQuote }) {
                     textShadow: '0 2px 10px rgba(0, 0, 0, 0.45)'
                   }}
                 >
-                  100%
+                  {currentCategoryData.stat}
                 </span>
                 <span
                   style={{
@@ -269,7 +285,7 @@ export default function FeaturesBento({ onOpenQuote }) {
                     textShadow: '0 1px 4px rgba(0, 0, 0, 0.35)'
                   }}
                 >
-                  Consistency
+                  {currentCategoryData.statLabel}
                 </span>
               </div>
             </div>
@@ -291,7 +307,7 @@ export default function FeaturesBento({ onOpenQuote }) {
                 lineHeight: 1.5
               }}
             >
-              Ask for every kind of identity cards first and
+              Ask for every kind of identity cards
             </p>
 
             {/* Hashtags under it */}

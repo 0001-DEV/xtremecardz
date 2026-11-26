@@ -117,6 +117,10 @@ export default function App() {
             path="/article-1/:slug"
             element={<BlogPage onOpenQuote={handleOpenQuote} />}
           />
+          <Route
+            path="/:slug"
+            element={<BlogPage onOpenQuote={handleOpenQuote} isRootSlug={true} />}
+          />
           {/* Fallback route */}
           <Route
             path="*"

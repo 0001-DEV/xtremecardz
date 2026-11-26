@@ -643,7 +643,6 @@ export default function ClientShowcase() {
               letterSpacing: '0.01em'
             }}
           >
-            <Sparkles size={14} color="#cfa34b" />
             <span>Luxury corporate card design, real business impact</span>
           </div>
 

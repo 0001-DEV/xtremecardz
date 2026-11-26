@@ -41,7 +41,6 @@ export default function DeliveryStreak({ onOpenQuote }) {
               marginBottom: '16px'
             }}
           >
-            <Sparkles size={14} />
             <span>Guaranteed Reliability</span>
           </div>
 

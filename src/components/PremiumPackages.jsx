@@ -377,7 +377,7 @@ export default function PremiumPackages({ onOpenQuote }) {
                         flexShrink: 0
                       }}
                     >
-                      10K+
+                      300k+
                     </div>
                   </div>
 

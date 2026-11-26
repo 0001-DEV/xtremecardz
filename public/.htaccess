@@ -1,0 +1,30 @@
+# php -- BEGIN cPanel-generated handler, do not edit
+# Set the "ea-php81" package as the default "PHP" programming language.
+<IfModule mime_module>
+  AddHandler application/x-httpd-ea-php81___lsphp .php .php8 .phtml
+</IfModule>
+# php -- END cPanel-generated handler, do not edit
+
+# BEGIN React Single Page Application & WordPress Routing
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+  # Forward /wp-admin directly to WordPress in /wp/
+  RewriteRule ^wp-admin/?(.*)$ /wp/wp-admin/$1 [R=301,L]
+
+  # Allow WordPress files and REST APIs in /wp to execute directly
+  RewriteCond %{REQUEST_URI} ^/wp [NC]
+  RewriteRule ^ - [L]
+
+  # Allow real files and directories (assets, images, scripts) to load directly
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Route all other URLs (including /blog, /blog/*, /products, /about, etc.) to React index.html
+  RewriteRule ^ index.html [L]
+</IfModule>
+# END React Single Page Application & WordPress Routing

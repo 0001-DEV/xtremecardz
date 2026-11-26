@@ -1,5 +1,5 @@
 import React from 'react';
-import bcardImg from '../assets/bcard.webp';
+import blackImg from '../assets/black.webp';
 
 export default function XtremeMetalSection() {
   return (
@@ -148,7 +148,7 @@ export default function XtremeMetalSection() {
               }}
             >
               <img
-                src={bcardImg}
+                src={blackImg}
                 alt="Xtreme Metal Business Card"
                 style={{
                   width: '100%',

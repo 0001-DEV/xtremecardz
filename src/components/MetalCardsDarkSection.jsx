@@ -53,7 +53,6 @@ export default function MetalCardsDarkSection({ onOpenQuote }) {
                 marginBottom: '20px'
               }}
             >
-              <Sparkles size={14} />
               <span>Premium identity, elevated prestige</span>
             </div>
 

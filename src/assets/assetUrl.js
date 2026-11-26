@@ -1,4 +1,5 @@
-const assetModules = import.meta.glob('./*.{png,jpg,jpeg,webp,svg,mp4,webm}', {
+// Only bundle optimized WebP images, vector SVGs, and modern videos
+const assetModules = import.meta.glob('./*.{webp,svg,mp4,webm}', {
   eager: true,
   import: 'default'
 });
@@ -41,16 +42,19 @@ const LEGACY_HASH_MAP = {
   'noNpD2fR8Da0MQ0ehkSf8BFajA.png': 'card-metal-vip-access.png',
   '1ilKe6L6KbWv5xrI6p4uunW2Es.png': 'card-submillimeter-cnc.png',
   'yyE2pUgUrjBeDKRRIF0gWhZRuhM.jpg': 'card-luxury-unboxing.jpg',
-  'wlGihJYpWqbIZpHT1ClDFDgUmk.png': 'card-metal-business-front.png',
+  'wlGihJYpWqbIZpHT1ClDFDgUmk.png': 'op2.webp',
   'o68ySUGItelO001iABjXqy2SM.png': 'card-corporate-id-system.png',
   '38hQqx2XpWVtVAMCUrp8MllUU.jpg': 'card-access-smart-nfc.jpg',
   'UfQB7tO8pjiN1b0SOhPXtAtkT0.jpg': 'card-accessories-lanyard.jpg',
   '3A40A4v52WoGH879ZyjpCtgSHI.png': 'card-membership-special.png',
-  'zC4jLN8Gl7PEI1dnMBZtqihqGI.png': 'card-elevate-cta-floating.png',
+  'zC4jLN8Gl7PEI1dnMBZtqihqGI.png': 'op2.webp',
+  'card-metal-business-front.png': 'op2.webp',
+  'card-elevate-cta-floating.png': 'op2.webp',
   'xMdWyxvX8jT2RJqub8GPYlnweA.png': 'qr-code-quote-scanner.png',
   'oUscxluBetLnso5wtiCRMM5TpDE.png': 'card-metal-dark-preview.png',
   'LuRk2mi9PkL9qpq8u7aAhmN27dM.png': 'icon-identity-bell.png',
-  'VfPcVMbua1hRofTVGKZLXlg4k.jpg': 'ring-card-nova.jpg',
+  'VfPcVMbua1hRofTVGKZLXlg4k.jpg': 'black.webp',
+  'ring-card-nova.jpg': 'black.webp',
   'CUgTBF7cbByxZQwWFMDNfXIz3P0.jpg': 'ring-card-seplat.jpg',
   'J4rNvZKvbrN2dGnk6QWrdshukM.jpg': 'ring-card-invera.jpg',
   'VILreelej6FJF9afHUpDst42A.jpg': 'ring-card-ikeja-electric.jpg',
@@ -90,14 +94,13 @@ const LEGACY_HASH_MAP = {
 };
 
 export function getAsset(filename) {
+  if (!filename) return '';
   const resolved = LEGACY_HASH_MAP[filename] || filename;
 
-  // Auto-resolve WebP version for images if available for blazing fast load speeds
-  if (/\.(png|jpe?g)$/i.test(resolved)) {
-    const webpVersion = resolved.replace(/\.(png|jpe?g)$/i, '.webp');
-    if (assetModules[`./${webpVersion}`]) {
-      return assetModules[`./${webpVersion}`];
-    }
+  // Auto-resolve WebP version for images (eliminates all heavy png/jpg files)
+  const webpVersion = resolved.replace(/\.(png|jpe?g)$/i, '.webp');
+  if (assetModules[`./${webpVersion}`]) {
+    return assetModules[`./${webpVersion}`];
   }
 
   // Auto-resolve WebM version for videos if available
@@ -108,5 +111,5 @@ export function getAsset(filename) {
     }
   }
 
-  return assetModules[`./${resolved}`] || `/src/assets/${resolved}`;
+  return assetModules[`./${resolved}`] || assetModules[`./${webpVersion}`] || `/src/assets/${webpVersion}`;
 }

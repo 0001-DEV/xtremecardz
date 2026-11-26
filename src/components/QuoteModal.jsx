@@ -223,7 +223,7 @@ export default function QuoteModal({ isOpen, onClose, initialCardType = 'Metal B
                   marginBottom: '10px'
                 }}
               >
-                <Sparkles size={14} /> Xtreme Distinction
+                Xtreme Distinction
               </div>
               <h3 style={{ fontSize: '28px', color: '#131515', marginBottom: '8px' }}>
                 Get Your Custom Quote
@@ -344,7 +344,7 @@ export default function QuoteModal({ isOpen, onClose, initialCardType = 'Metal B
                   <option value="Smart NFC Identity Card">Smart NFC Identity Card</option>
                   <option value="Executive Corporate ID">Executive Corporate ID</option>
                   <option value="VIP / Membership Club Card">VIP / Membership Club Card</option>
-                  <option value="Du-Plex Custom Lustre Card">Du-Plex Custom Lustre Card</option>
+                  <option value="Plastic Id Card">Plastic Id Card</option>
                   <option value="High-Security Access Control Pass">High-Security Access Control Pass</option>
                 </select>
               </div>

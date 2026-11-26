@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { getAsset } from '../assets/assetUrl';
 import cloudImg from '../assets/cloud.webp';
+import op2Img from '../assets/op2.webp';
 
 export default function ElevateCta({ onOpenQuote }) {
   const sectionRef = useRef(null);
@@ -554,18 +556,12 @@ export default function ElevateCta({ onOpenQuote }) {
                   <ArrowRight size={15} />
                 </button>
 
-                <a
-                  href="#cards"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    const el = document.getElementById('cards') || document.querySelector('.card-showcase-section');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                    else window.location.href = '/#cards';
-                  }}
+                <Link
+                  to="/products"
                   className="elevate-btn-secondary"
                 >
                   View card gallery
-                </a>
+                </Link>
               </div>
             </div>
           </div>
@@ -589,17 +585,20 @@ export default function ElevateCta({ onOpenQuote }) {
               <div
                 className="elevate-card-wrap"
                 style={{
-                  animation: p2 > 0.85 ? 'cardGentleHover 6s ease-in-out infinite' : 'none'
+                  animation: p2 > 0.85 ? 'cardGentleHover 6s ease-in-out infinite' : 'none',
+                  borderRadius: '24px',
+                  overflow: 'hidden',
+                  boxShadow: '0 24px 60px rgba(0, 0, 0, 0.35)'
                 }}
               >
                 <img
-                  src={getAsset('card-elevate-cta-floating.png')}
-                  alt="Xtreme Premium Metal Business Card"
+                  src={op2Img}
+                  alt="Optiva Capital Luxury Metal Card"
                   style={{
                     width: '100%',
                     height: 'auto',
                     display: 'block',
-                    objectFit: 'contain'
+                    objectFit: 'cover'
                   }}
                 />
               </div>
@@ -688,7 +687,6 @@ export default function ElevateCta({ onOpenQuote }) {
             pointerEvents: 'none'
           }}
         >
-          <Sparkles size={12} color="#cfa34b" />
           <span>
             {p3 >= 0.85
               ? 'Ready to connect'

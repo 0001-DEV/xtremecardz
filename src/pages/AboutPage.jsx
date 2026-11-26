@@ -98,7 +98,8 @@ const TEAM_MEMBERS = [
   {
     name: 'Olabisi Olaleye',
     position: 'Marketer',
-    image: getAsset('team-olabisi-olaleye.jpg'),
+    image: null,
+    gradient: 'linear-gradient(135deg, rgb(25, 163, 255) 0%, rgb(215, 64, 223) 51.5%, rgb(255, 174, 74) 100%)',
     aspectRatio: '1 / 1',
     href: 'https://x.com/'
   }
@@ -395,19 +396,47 @@ function TeamMemberCard({ member, index }) {
           }}
         >
           <div style={{ width: '100%', aspectRatio: member.aspectRatio, position: 'relative' }}>
-            <img
-              src={member.image}
-              alt={member.name}
-              loading="lazy"
-              style={{
-                display: 'block',
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                objectPosition: 'center',
-                borderRadius: 'inherit'
-              }}
-            />
+            {member.gradient ? (
+              <div
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  background: member.gradient,
+                  borderRadius: 'inherit',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: 'inset 0 0 20px rgba(0, 0, 0, 0.15)'
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: 'var(--font-heading)',
+                    fontSize: '32px',
+                    fontWeight: 700,
+                    color: '#ffffff',
+                    letterSpacing: '0.04em',
+                    textShadow: '0 2px 8px rgba(0, 0, 0, 0.25)'
+                  }}
+                >
+                  OO
+                </span>
+              </div>
+            ) : (
+              <img
+                src={member.image}
+                alt={member.name}
+                loading="lazy"
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  objectPosition: 'center',
+                  borderRadius: 'inherit'
+                }}
+              />
+            )}
           </div>
 
           {/* Dark Hover Overlay */}

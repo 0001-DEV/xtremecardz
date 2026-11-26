@@ -63,7 +63,6 @@ export default function ConnectAndIdentify({ onOpenQuote }) {
               marginBottom: '16px'
             }}
           >
-            <Sparkles size={14} />
             <span>Connect & identify</span>
           </div>
 

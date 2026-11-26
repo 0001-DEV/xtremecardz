@@ -206,7 +206,6 @@ export default function ProductDetailPage({ onOpenQuote }) {
               color: '#131515'
             }}
           >
-            <Sparkles size={13} color="#cfa34b" />
             <span>{product.category}</span>
           </div>
         </div>

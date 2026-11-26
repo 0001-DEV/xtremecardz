@@ -76,7 +76,6 @@ export default function SmartIdFormula({ onOpenQuote }) {
               marginBottom: '16px'
             }}
           >
-            <Sparkles size={14} />
             <span>The Xtremecardz Premium Formula!</span>
           </div>
 

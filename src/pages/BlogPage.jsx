@@ -1,6 +1,8 @@
 import { getAsset } from '../assets/assetUrl';
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect, useState, useMemo } from 'react';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+import { BLOG_POSTS } from '../data/blogArticles';
+import HomePage from './HomePage';
 
 const ARROW_ICON = getAsset('icon-arrow-diagonal.svg');
 const DARK_CALENDAR_ICON = getAsset('icon-calendar-dark.svg');
@@ -8,7 +10,8 @@ const DARK_CLOCK_ICON = getAsset('icon-clock-dark.svg');
 const LIGHT_TAG_ICON = getAsset('icon-tag-light.svg');
 const LIGHT_META_ICON = getAsset('icon-meta-light.svg');
 
-const CATEGORIES = [
+const FALLBACK_CATEGORIES = [
+  'All',
   'Metal Cards',
   'Business Cards',
   'Access Cards',
@@ -17,77 +20,350 @@ const CATEGORIES = [
   'Card Wikipedia'
 ];
 
-const ARTICLES = [
-  {
-    id: 'understanding-framer-cms',
-    slug: 'understanding-framer-cms',
-    tag: 'Lifestyle',
-    date: 'Oct 1, 2026',
-    readTime: '5  min read',
-    title: 'Understanding Business Card Categories',
-    excerpt: 'An overview of business cards categories, their benefits, and popular platforms.',
-    image: getAsset('card-gunmetal-titanium.png')
-  },
-  {
-    id: 'seo-strategies-for-2024',
-    slug: 'understanding-framer-cms',
-    tag: 'Health & Wellness',
-    date: 'Oct 3, 2026',
-    readTime: '3 min read',
-    title: 'Identity Strategies for 2026',
-    excerpt: 'Discover the latest identity strategies for 2026 to enhance your visibility and representation.',
-    image: getAsset('blog-modern-nfc-future.jpg')
-  },
-  {
-    id: 'content-marketing-strategies',
-    slug: 'understanding-framer-cms',
-    tag: 'Technology',
-    date: 'Oct 3, 2026',
-    readTime: '3 min read',
-    title: 'Corporate Identity Strategies',
-    excerpt: 'Learn effective corporate identity strategies to engage your organization and achieve your business goals.',
-    image: getAsset('blog-laser-cut-finishes.jpg')
-  },
-  {
-    id: 'social-media-marketing-tips',
-    slug: 'understanding-framer-cms',
-    tag: 'Travel',
-    date: 'Oct 4, 2026',
-    readTime: '5 min read',
-    title: 'Identity Tips',
-    excerpt: 'Learn effective identity tips to engage your audience and build brand loyalty.',
-    image: getAsset('blog-stainless-steel-longevity.jpg')
-  },
-  {
-    id: 'building-an-email-list',
-    slug: 'understanding-framer-cms',
-    tag: 'News',
-    date: 'Oct 8, 2026',
-    readTime: '5 min read',
-    title: 'Building an Identity System',
-    excerpt: "Learn effective strategies for building an identity system to enhance organization's engagement and culture.",
-    image: getAsset('blog-hybrid-smart-metal.png')
-  },
-  {
-    id: 'best-practices-for-e-commerce-websites',
-    slug: 'understanding-framer-cms',
-    tag: 'Lifestyle',
-    date: 'Oct 2, 2026',
-    readTime: "Best Practices for Organization's Identity",
-    readTimeLabel: '4 min read',
-    title: "Best Practices for Organization's Identity",
-    excerpt: 'Explore essential identity practices to enhance your brand presence and engage your audience.',
-    image: getAsset('card-metal-vip-access.png')
+function decodeHtml(html) {
+  if (!html) return '';
+  if (typeof document !== 'undefined') {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    return doc.body.textContent || '';
   }
-];
+  return html.replace(/<[^>]+>/g, '');
+}
 
-export default function BlogPage() {
+function getCachedMediaUrl(mediaId) {
+  if (!mediaId || typeof window === 'undefined') return null;
+  try {
+    return localStorage.getItem(`xc_wp_media_${mediaId}`);
+  } catch {
+    return null;
+  }
+}
+
+function setCachedMediaUrl(mediaId, url) {
+  if (!mediaId || !url || typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(`xc_wp_media_${mediaId}`, url);
+  } catch {}
+}
+
+function parseWpPost(post) {
+  const cleanTitle = decodeHtml(post.title?.rendered || 'Untitled Article');
+  const rawExcerpt = post.excerpt?.rendered || '';
+  const cleanExcerpt = decodeHtml(rawExcerpt).replace(/\[\.\.\.\]|\[&hellip;\]/g, '...').trim();
+  const rawContent = post.content?.rendered || '';
+
+  // Calculate read time
+  const words = cleanExcerpt.concat(' ', rawContent.replace(/<[^>]+>/g, ' ')).split(/\s+/).filter(Boolean).length;
+  const readMinutes = Math.max(2, Math.ceil(words / 180));
+  const readTime = `${readMinutes} min read`;
+
+  // Format date
+  let formattedDate = 'Recently';
+  if (post.date) {
+    try {
+      const d = new Date(post.date);
+      formattedDate = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch {
+      formattedDate = 'Recently';
+    }
+  }
+
+  // Look up curated post in BLOG_POSTS by id or slug
+  const matchedCurated = BLOG_POSTS.find(
+    (b) => String(b.id) === String(post.id) || b.slug === post.slug
+  );
+
+  const featuredMediaId = post.featured_media || matchedCurated?.featuredMediaId || null;
+
+  // 1. Extract featured image from WP embedded media
+  let wpImg =
+    post._embedded?.['wp:featuredmedia']?.[0]?.source_url ||
+    post._embedded?.['wp:featuredmedia']?.[0]?.media_details?.sizes?.large?.source_url ||
+    post._embedded?.['wp:featuredmedia']?.[0]?.media_details?.sizes?.full?.source_url;
+
+  // 2. Check localStorage cache for this featured_media ID
+  if (!wpImg && featuredMediaId) {
+    wpImg = getCachedMediaUrl(featuredMediaId);
+  }
+
+  // 3. Check if an image is embedded inside post.content
+  if (!wpImg && rawContent) {
+    const match = rawContent.match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (match && match[1]) {
+      wpImg = match[1];
+    }
+  }
+
+  // 4. Check yoast og_image or jetpack
+  if (!wpImg) {
+    wpImg = post.yoast_head_json?.og_image?.[0]?.url || post.jetpack_featured_media_url || null;
+  }
+
+  // The real WordPress picture ALWAYS takes precedence!
+  const featuredMedia = wpImg || matchedCurated?.image || null;
+
+  // Extract category
+  const categoryName = post._embedded?.['wp:term']?.[0]?.[0]?.name || matchedCurated?.tag || 'Article';
+
+  const rawDateTimestamp = post.date ? new Date(post.date).getTime() : matchedCurated?.rawDate || 0;
+
+  return {
+    id: String(post.id),
+    slug: post.slug,
+    title: cleanTitle,
+    excerpt: cleanExcerpt || matchedCurated?.excerpt || 'Click to read this article from Xtreme Cardz.',
+    content: rawContent || matchedCurated?.content || '',
+    date: formattedDate,
+    rawDate: rawDateTimestamp,
+    readTime,
+    tag: categoryName,
+    image: featuredMedia,
+    featuredMediaId
+  };
+}
+
+export default function BlogPage({ onOpenQuote, isRootSlug = false }) {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const [articles, setArticles] = useState(() =>
+    [...BLOG_POSTS]
+      .map((item) => {
+        const cached = getCachedMediaUrl(item.featuredMediaId || item.id);
+        return cached ? { ...item, image: cached } : item;
+      })
+      .sort((a, b) => (b.rawDate || 0) - (a.rawDate || 0))
+  );
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(6);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [loading, setLoading] = useState(false);
 
   const isDetailView = Boolean(slug);
 
+  // If user visits /blog/:slug or /article-1/:slug, redirect smoothly to /:slug
+  useEffect(() => {
+    if (slug && typeof window !== 'undefined') {
+      const pathname = window.location.pathname;
+      if (pathname.startsWith('/blog/') || pathname.startsWith('/article-1/')) {
+        navigate(`/${slug}`, { replace: true });
+      }
+    }
+  }, [slug, navigate]);
+
+  // Fetch WordPress blog posts from the live site
+  useEffect(() => {
+    let isMounted = true;
+    const fetchPosts = async () => {
+      setLoading(true);
+      // Support localhost (via Vite proxy or direct HTTPS) and live production
+      const isLocalhost =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1' ||
+          window.location.hostname.startsWith('192.168.'));
+
+      const remoteOrigin = 'https://xtremecardz.com';
+
+      const endpoints = [
+        // 1. Same-origin / local proxy endpoints
+        '/wp/index.php?rest_route=/wp/v2/posts&_embed=true&per_page=50',
+        '/blog/index.php?rest_route=/wp/v2/posts&_embed=true&per_page=50',
+        '/wp/wp-json/wp/v2/posts?_embed=true&per_page=50',
+        '/blog/wp-json/wp/v2/posts?_embed=true&per_page=50',
+        // 2. Direct remote fallbacks if testing on localhost
+        ...(isLocalhost
+          ? [
+              `${remoteOrigin}/wp/index.php?rest_route=/wp/v2/posts&_embed=true&per_page=50`,
+              `${remoteOrigin}/blog/index.php?rest_route=/wp/v2/posts&_embed=true&per_page=50`,
+              `${remoteOrigin}/wp/wp-json/wp/v2/posts?_embed=true&per_page=50`,
+              `${remoteOrigin}/blog/wp-json/wp/v2/posts?_embed=true&per_page=50`
+            ]
+          : [])
+      ];
+
+      for (const url of endpoints) {
+        try {
+          const res = await fetch(url, { headers: { Accept: 'application/json' } });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data) && data.length > 0) {
+              const parsed = data
+                .map(parseWpPost)
+                .sort((a, b) => (b.rawDate || 0) - (a.rawDate || 0));
+              if (isMounted) {
+                console.log(`[Xtreme Cardz] Loaded ${parsed.length} posts from WordPress (newest first):`, url);
+                setArticles(parsed);
+                setLoading(false);
+
+                // Asynchronously fetch and cache real images for any posts where featured media was not embedded
+                data.forEach((p) => {
+                  const mid = p.featured_media;
+                  if (mid && !getCachedMediaUrl(mid)) {
+                    const mediaEndpoints = [
+                      `/wp/index.php?rest_route=/wp/v2/media/${mid}`,
+                      `/wp/wp-json/wp/v2/media/${mid}`,
+                      ...(isLocalhost ? [`${remoteOrigin}/wp/index.php?rest_route=/wp/v2/media/${mid}`] : [])
+                    ];
+                    (async () => {
+                      for (const mUrl of mediaEndpoints) {
+                        try {
+                          const mRes = await fetch(mUrl, { headers: { Accept: 'application/json' } });
+                          if (mRes.ok) {
+                            const mData = await mRes.json();
+                            const realImg =
+                              mData.source_url ||
+                              mData.media_details?.sizes?.large?.source_url ||
+                              mData.media_details?.sizes?.full?.source_url;
+                            if (realImg) {
+                              setCachedMediaUrl(mid, realImg);
+                              if (isMounted) {
+                                setArticles((prev) =>
+                                  prev.map((item) =>
+                                    String(item.id) === String(p.id) || String(item.featuredMediaId) === String(mid)
+                                      ? { ...item, image: realImg }
+                                      : item
+                                  )
+                                );
+                              }
+                              return;
+                            }
+                          }
+                        } catch {}
+                      }
+                    })();
+                  }
+                });
+                return;
+              }
+            } else if (Array.isArray(data) && data.length === 0) {
+              console.log(`[Xtreme Cardz] WordPress returned 0 published posts from:`, url);
+            }
+          }
+        } catch (err) {
+          console.warn(`[Xtreme Cardz] Could not reach: ${url}`, err);
+        }
+      }
+      if (isMounted) setLoading(false);
+    };
+
+    fetchPosts();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // On mount, resolve authentic media for any static articles that have a featuredMediaId
+  useEffect(() => {
+    let isMounted = true;
+    const isLocalhost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1' ||
+        window.location.hostname.startsWith('192.168.'));
+    const remoteOrigin = 'https://xtremecardz.com';
+
+    BLOG_POSTS.forEach((post) => {
+      const mid = post.featuredMediaId;
+      if (mid && !getCachedMediaUrl(mid)) {
+        const mediaEndpoints = [
+          `/wp/index.php?rest_route=/wp/v2/media/${mid}`,
+          `/wp/wp-json/wp/v2/media/${mid}`,
+          ...(isLocalhost ? [`${remoteOrigin}/wp/index.php?rest_route=/wp/v2/media/${mid}`] : [])
+        ];
+        (async () => {
+          for (const mUrl of mediaEndpoints) {
+            try {
+              const res = await fetch(mUrl, { headers: { Accept: 'application/json' } });
+              if (res.ok) {
+                const data = await res.json();
+                const realImg =
+                  data.source_url ||
+                  data.media_details?.sizes?.large?.source_url ||
+                  data.media_details?.sizes?.full?.source_url;
+                if (realImg) {
+                  setCachedMediaUrl(mid, realImg);
+                  if (isMounted) {
+                    setArticles((prev) =>
+                      prev.map((item) =>
+                        String(item.id) === String(post.id) || String(item.featuredMediaId) === String(mid)
+                          ? { ...item, image: realImg }
+                          : item
+                      )
+                    );
+                  }
+                  return;
+                }
+              }
+            } catch {}
+          }
+        })();
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Compute categories from loaded articles
+  const categories = useMemo(() => {
+    const set = new Set();
+    articles.forEach((a) => {
+      if (a.tag) set.add(a.tag);
+    });
+    return ['All', ...Array.from(set)];
+  }, [articles]);
+
+  // Filtered articles for index view (category + instant keyword search)
+  const filteredArticles = useMemo(() => {
+    let list = articles;
+    if (selectedCategory !== 'All') {
+      list = list.filter((a) => a.tag?.toLowerCase() === selectedCategory.toLowerCase());
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter(
+        (a) =>
+          a.title?.toLowerCase().includes(q) ||
+          a.excerpt?.toLowerCase().includes(q) ||
+          a.tag?.toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [articles, selectedCategory, searchQuery]);
+
+  // Active article for detail view
+  const activeArticle = useMemo(() => {
+    if (!slug) return null;
+    return articles.find((a) => a.slug === slug || String(a.id) === slug) || null;
+  }, [slug, articles]);
+
+  // Synchronize document title
+  useEffect(() => {
+    if (activeArticle) {
+      document.title = `${activeArticle.title} | Xtreme Cardz`;
+    } else if (isDetailView) {
+      document.title = 'Article | Xtreme Cardz';
+    } else {
+      document.title = 'Blog & Insights | Xtreme Cardz';
+    }
+  }, [activeArticle, isDetailView]);
+
+  // Fallback for root slug routes if the slug does not match any article
+  if (isRootSlug && loading && !activeArticle && slug) {
+    return (
+      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <p style={{ color: '#888', fontSize: '16px' }}>Loading article...</p>
+      </div>
+    );
+  }
+
+  if (isRootSlug && !loading && !activeArticle && slug) {
+    return <HomePage onOpenQuote={onOpenQuote} />;
+  }
+
+  // Reading progress tracker
   useEffect(() => {
     if (!isDetailView) return undefined;
 
@@ -110,18 +386,6 @@ export default function BlogPage() {
     };
   }, [isDetailView]);
 
-  const openDetailPage = (e) => {
-    if (e) e.preventDefault();
-    navigate('/blog/understanding-business-card-categories');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const openIndexPage = (e) => {
-    if (e) e.preventDefault();
-    navigate('/blog');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   return (
     <div className="xc-blog-page">
       <style>{`
@@ -134,7 +398,7 @@ export default function BlogPage() {
         }
 
         /* =========================================
-           VIEW 1: ALL ARTICLES (/article-1)
+           VIEW 1: ALL ARTICLES (/blog)
            ========================================= */
         .xc-blog-index-section {
           width: 100%;
@@ -154,18 +418,61 @@ export default function BlogPage() {
         .xc-blog-index-hero {
           width: 100%;
           display: flex;
+          flex-direction: column;
           justify-content: center;
           align-items: center;
+          gap: 12px;
         }
         .xc-blog-index-hero h2 {
           font-family: var(--font-heading);
           font-weight: 500;
-          font-size: 90px;
+          font-size: 80px;
           line-height: 1em;
           letter-spacing: -0.03em;
           color: #131515;
           text-align: center;
           margin: 0;
+        }
+        .xc-blog-index-hero p {
+          font-size: 18px;
+          color: #666;
+          margin: 0;
+          text-align: center;
+        }
+        .xc-blog-search-wrap {
+          position: relative;
+          width: 100%;
+          max-width: 520px;
+          margin-top: 14px;
+        }
+        .xc-blog-search-input {
+          width: 100%;
+          padding: 14px 44px 14px 22px;
+          border-radius: 999px;
+          border: 1px solid #dcdcd8;
+          background: #ffffff;
+          font-size: 15px;
+          color: #121212;
+          outline: none;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+          transition: border-color 0.2s, box-shadow 0.2s;
+          box-sizing: border-box;
+        }
+        .xc-blog-search-input:focus {
+          border-color: #121212;
+          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+        }
+        .xc-blog-search-clear {
+          position: absolute;
+          right: 14px;
+          top: 50%;
+          transform: translateY(-50%);
+          background: none;
+          border: none;
+          font-size: 14px;
+          color: #888;
+          cursor: pointer;
+          padding: 6px;
         }
         .xc-blog-index-content {
           width: 100%;
@@ -173,6 +480,7 @@ export default function BlogPage() {
           flex-direction: row;
           justify-content: space-between;
           align-items: flex-start;
+          gap: 50px;
         }
         .xc-blog-cards-col {
           flex: 1 0 0px;
@@ -180,7 +488,7 @@ export default function BlogPage() {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 20px;
+          gap: 30px;
         }
         .xc-blog-card-row {
           width: 100%;
@@ -192,11 +500,20 @@ export default function BlogPage() {
           text-decoration: none;
           color: inherit;
           cursor: pointer;
+          background: #ffffff;
+          padding: 24px;
+          border-radius: 14px;
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+          transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .xc-blog-card-row:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
         }
         .xc-blog-card-img-wrap {
-          flex: 1 0 0px;
-          max-width: 650px;
-          aspect-ratio: 1 / 1;
+          flex: 0 0 320px;
+          width: 320px;
+          aspect-ratio: 16 / 11;
           border-radius: 10px;
           position: relative;
           overflow: hidden;
@@ -212,7 +529,7 @@ export default function BlogPage() {
           transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .xc-blog-card-row:hover .xc-blog-card-img {
-          transform: scale(1.1);
+          transform: scale(1.06);
         }
         .xc-blog-card-top-bar {
           position: absolute;
@@ -230,847 +547,499 @@ export default function BlogPage() {
         .xc-blog-tag-pill {
           background-color: #121212;
           border-radius: 6px;
-          padding: 5px 8px;
+          padding: 5px 10px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
         }
         .xc-blog-tag-pill span {
           font-family: var(--font-body);
-          font-weight: 400;
-          font-size: 14px;
-          line-height: 1.5em;
-          color: #c1c1be;
+          font-weight: 500;
+          font-size: 13px;
+          line-height: 1.4em;
+          color: #f7f7f7;
         }
         .xc-blog-arrow-box {
-          width: 38px;
-          height: 38px;
+          width: 36px;
+          height: 36px;
           background-color: #121212;
           border-radius: 7px;
           position: relative;
-          overflow: hidden;
           display: flex;
           align-items: center;
           justify-content: center;
-          flex-shrink: 0;
         }
         .xc-blog-arrow-icon-primary,
         .xc-blog-arrow-icon-secondary {
-          width: 16px;
-          height: 16px;
+          width: 14px;
+          height: 14px;
           position: absolute;
-          transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .xc-blog-arrow-icon-primary {
-          transform: translate(0, 0);
+          transition: transform 0.3s ease, opacity 0.3s ease;
         }
         .xc-blog-arrow-icon-secondary {
-          transform: translate(-28px, 0);
+          opacity: 0;
+          transform: translate(-6px, 6px);
         }
-        .xc-blog-card-row:hover .xc-blog-arrow-icon-primary,
-        .xc-blog-related-card:hover .xc-blog-arrow-icon-primary {
-          transform: translate(28px, 0);
+        .xc-blog-card-row:hover .xc-blog-arrow-icon-primary {
+          opacity: 0;
+          transform: translate(6px, -6px);
         }
-        .xc-blog-card-row:hover .xc-blog-arrow-icon-secondary,
-        .xc-blog-related-card:hover .xc-blog-arrow-icon-secondary {
+        .xc-blog-card-row:hover .xc-blog-arrow-icon-secondary {
+          opacity: 1;
           transform: translate(0, 0);
         }
-
         .xc-blog-card-body {
-          flex: 1 0 0px;
-          max-width: 400px;
-          align-self: center;
+          flex: 1;
           display: flex;
           flex-direction: column;
-          justify-content: center;
-          align-items: flex-start;
-          gap: 20px;
+          gap: 16px;
+          padding-top: 4px;
         }
         .xc-blog-meta-row {
           display: flex;
-          flex-direction: row;
           align-items: center;
-          gap: 14px;
-          width: 100%;
+          gap: 12px;
         }
         .xc-blog-meta-item {
-          display: inline-flex;
-          flex-direction: row;
+          display: flex;
           align-items: center;
           gap: 6px;
+          font-size: 13px;
+          color: #777;
         }
         .xc-blog-meta-item img {
           width: 14px;
           height: 14px;
-          display: block;
-        }
-        .xc-blog-meta-item span {
-          font-family: var(--font-body);
-          font-weight: 400;
-          font-size: 14px;
-          line-height: 1.5em;
-          color: #121212;
-          white-space: pre;
+          opacity: 0.7;
         }
         .xc-blog-meta-divider {
           width: 1px;
-          height: 16px;
-          background-color: #aaa9a5;
-        }
-        .xc-blog-card-text-group {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 30px;
-          width: 100%;
+          height: 12px;
+          background-color: #ddd;
         }
         .xc-blog-card-text-group h3 {
           font-family: var(--font-heading);
-          font-weight: 500;
-          font-size: 37px;
-          line-height: 1.1em;
-          letter-spacing: 0px;
+          font-size: 26px;
+          line-height: 1.25em;
+          margin: 0 0 10px;
           color: #121212;
-          margin: 0;
+          transition: color 0.2s ease;
+        }
+        .xc-blog-card-row:hover .xc-blog-card-text-group h3 {
+          color: #722F37;
         }
         .xc-blog-card-text-group p {
-          font-family: var(--font-body);
-          font-weight: 400;
-          font-size: 18px;
-          line-height: 1.1em;
-          letter-spacing: 0px;
-          color: #121212;
+          font-size: 15px;
+          line-height: 1.6em;
+          color: #555;
           margin: 0;
+          display: -webkit-box;
+          -webkit-line-clamp: 3;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
         }
         .xc-blog-load-more-btn {
-          width: 100px;
-          height: 40px;
+          padding: 14px 36px;
+          border-radius: 999px;
           background-color: #121212;
-          border-radius: 100px;
-          border: none;
           color: #ffffff;
-          font-family: var(--font-heading);
+          font-size: 15px;
           font-weight: 500;
-          font-size: 14px;
-          line-height: 1.2em;
-          display: flex;
-          align-items: center;
-          justify-content: center;
           cursor: pointer;
-          transition: opacity 0.2s ease, transform 0.2s ease;
+          border: none;
+          transition: background-color 0.2s ease, transform 0.2s ease;
+          margin-top: 20px;
         }
         .xc-blog-load-more-btn:hover {
-          opacity: 0.88;
+          background-color: #722F37;
+          transform: scale(1.02);
         }
 
-        /* Sticky Right Sidebar */
+        /* Sidebar Categories */
         .xc-blog-sidebar {
-          flex: 1 0 0px;
-          max-width: 400px;
-          padding: 0 0 0 20px;
+          width: 280px;
           position: sticky;
-          top: 150px;
-          z-index: 1;
-          display: flex;
-          flex-direction: column;
-          align-items: flex-end;
+          top: 110px;
         }
         .xc-blog-sidebar-inner {
-          width: 100%;
-          max-width: 390px;
           display: flex;
           flex-direction: column;
-          align-items: flex-start;
-          gap: 50px;
-        }
-        .xc-blog-sidebar-heading {
-          display: flex;
-          flex-direction: row;
-          align-items: flex-start;
-          gap: 9px;
-          width: 100%;
+          gap: 20px;
+          background: #ffffff;
+          padding: 28px;
+          border-radius: 14px;
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
         }
         .xc-blog-sidebar-heading-bold {
           font-family: var(--font-heading);
-          font-weight: 500;
-          font-size: 22px;
-          line-height: 1.09em;
-          text-transform: uppercase;
-          color: #121212;
+          font-size: 24px;
           margin: 0;
-        }
-        .xc-blog-sidebar-heading-reg {
-          font-family: var(--font-body);
-          font-weight: 400;
-          font-size: 22px;
-          line-height: 1.09em;
-          text-transform: uppercase;
           color: #121212;
-          margin: 0;
         }
         .xc-blog-categories-grid {
-          width: 100%;
-          display: grid;
-          grid-template-columns: repeat(2, minmax(50px, 1fr));
-          gap: 15px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
         }
         .xc-blog-category-btn {
-          width: 100%;
-          padding: 14px 10px 15px;
-          border: 1px solid #aaa9a5;
-          border-radius: 10px;
-          background: transparent;
-          position: relative;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
+          padding: 10px 14px;
+          border-radius: 8px;
           text-decoration: none;
-        }
-        .xc-blog-category-btn-bg {
-          position: absolute;
-          left: 0;
-          right: 0;
-          bottom: -140px;
-          height: 128px;
-          background-color: #aaa9a5;
-          border-radius: 263px;
-          transition: bottom 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-          z-index: 1;
-          pointer-events: none;
-        }
-        .xc-blog-category-btn:hover .xc-blog-category-btn-bg {
-          bottom: -17px;
-        }
-        .xc-blog-category-btn-text-wrap {
-          position: relative;
-          z-index: 2;
+          color: #444;
+          font-size: 15px;
+          font-weight: 500;
+          transition: background-color 0.2s ease, color 0.2s ease;
           display: flex;
-          flex-direction: column;
+          justify-content: space-between;
           align-items: center;
-          justify-content: center;
+          cursor: pointer;
+          background: transparent;
+          border: none;
+          text-align: left;
         }
-        .xc-blog-category-btn-text {
-          font-family: var(--font-body);
-          font-weight: 400;
-          font-size: 18px;
-          line-height: 1.3em;
-          color: #121212;
-          white-space: nowrap;
-        }
-        .xc-blog-category-btn-line {
-          width: 0%;
-          height: 1px;
-          background-color: #121212;
-          transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-          margin-top: 2px;
-        }
-        .xc-blog-category-btn:hover .xc-blog-category-btn-line {
-          width: 100%;
-        }
-
-        .xc-blog-divider-container {
-          width: 100%;
-          max-width: 1200px;
-          margin: 0 auto;
-          padding: 0 35px;
-        }
-        .xc-blog-divider-line {
-          width: 100%;
-          height: 1px;
-          background-color: #aaa9a5;
+        .xc-blog-category-btn:hover,
+        .xc-blog-category-btn.active {
+          background-color: #f2f2f0;
+          color: #722F37;
+          font-weight: 600;
         }
 
         /* =========================================
-           VIEW 2: ARTICLE DETAIL (/article-1/understanding-framer-cms)
+           VIEW 2: ARTICLE DETAIL (/blog/:slug)
            ========================================= */
         .xc-detail-hero-section {
           width: 100%;
-          padding: 180px 35px 50px;
+          padding: 160px 35px 40px;
           display: flex;
           justify-content: center;
           align-items: center;
         }
         .xc-detail-hero-container {
           width: 100%;
+          max-width: 980px;
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 50px;
+          gap: 36px;
         }
         .xc-detail-hero-top {
           width: 100%;
-          max-width: 1200px;
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 50px;
-        }
-        .xc-detail-title-group {
-          width: 100%;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 14px;
+          gap: 20px;
+          text-align: center;
         }
         .xc-detail-cat-pill {
           background-color: #121212;
-          border-radius: 6px;
-          padding: 7px 9px;
+          color: #fff;
+          font-size: 13px;
+          font-weight: 500;
+          padding: 6px 14px;
+          border-radius: 999px;
           text-decoration: none;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
+          display: inline-block;
+          transition: background-color 0.2s ease;
         }
-        .xc-detail-cat-pill span {
-          font-family: var(--font-body);
-          font-weight: 400;
-          font-size: 14px;
-          line-height: 1.5em;
-          color: #f7f7f7;
+        .xc-detail-cat-pill:hover {
+          background-color: #722F37;
         }
         .xc-detail-title-group h1 {
           font-family: var(--font-heading);
-          font-weight: 500;
-          font-size: 100px;
-          line-height: 1em;
-          letter-spacing: -5px;
+          font-size: 54px;
+          line-height: 1.15em;
+          letter-spacing: -0.02em;
           color: #121212;
+          margin: 10px 0 0;
           text-align: center;
-          max-width: 1200px;
-          margin: 0;
         }
         .xc-detail-subtitle {
-          font-family: var(--font-heading);
-          font-weight: 500;
-          font-size: 23px;
-          line-height: 1.2em;
-          letter-spacing: 0px;
-          color: #121212;
-          text-align: center;
-          max-width: 604px;
+          font-size: 19px;
+          line-height: 1.5em;
+          color: #555;
+          max-width: 760px;
           margin: 0;
+          text-align: center;
+        }
+        .xc-detail-meta-line {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          font-size: 14px;
+          color: #777;
         }
         .xc-detail-hero-img-wrap {
           width: 100%;
-          height: 85vh;
-          border-radius: 10px;
+          max-height: 520px;
+          border-radius: 14px;
           overflow: hidden;
-          position: relative;
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
         }
         .xc-detail-hero-img-wrap img {
           width: 100%;
           height: 100%;
+          max-height: 520px;
           object-fit: cover;
-          object-position: center;
           display: block;
         }
 
-        /* Sticky Reading Bar */
+        /* Reading Progress Bar */
         .xc-detail-sticky-bar {
           position: sticky;
           top: 0;
-          z-index: 3;
+          z-index: 50;
           width: 100%;
-          padding: 20px 0;
-          background-color: #f7f7f7;
-          backdrop-filter: blur(30px);
-          -webkit-backdrop-filter: blur(30px);
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          justify-content: center;
+          background: rgba(247, 247, 247, 0.95);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border-bottom: 1px solid rgba(0, 0, 0, 0.06);
         }
         .xc-detail-sticky-bar-inner {
-          padding: 0 30px;
+          max-width: 980px;
+          margin: 0 auto;
+          padding: 12px 24px;
+          font-size: 14px;
+          color: #555;
           display: flex;
+          justify-content: space-between;
           align-items: center;
         }
         .xc-detail-sticky-bar-inner p {
-          font-family: var(--font-body);
-          font-weight: 400;
-          font-size: 18px;
-          line-height: 1.1em;
-          color: #121212;
           margin: 0;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .xc-detail-sticky-progress {
-          position: absolute;
-          bottom: 0;
-          left: 0;
+          height: 3px;
+          background: #722F37;
           width: 100%;
-          height: 1px;
-          background-color: #121212;
-          transform-origin: 0% 50%;
+          transform-origin: 0 50%;
+          transition: transform 0.1s linear;
         }
 
-        .xc-detail-top-line-wrap {
-          width: 100%;
-          padding: 50px 0 2px;
-        }
-        .xc-detail-top-line {
-          width: 100%;
-          height: 1px;
-          background-color: #aaa9a5;
-        }
-
-        /* Article Details Body Section */
+        /* Detail Body & WordPress HTML Content Styling */
         .xc-detail-body-section {
           width: 100%;
-          padding: 70px 35px 100px;
+          padding: 50px 35px 80px;
           display: flex;
           justify-content: center;
-          align-items: center;
         }
         .xc-detail-body-container {
           width: 100%;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 40px;
+          max-width: 760px;
         }
-        .xc-detail-text-block {
-          width: 100%;
-          max-width: 616px;
-          display: flex;
-          flex-direction: column;
-          gap: 18px;
+        .xc-wp-content {
+          font-size: 18px;
+          line-height: 1.8em;
+          color: #222;
         }
-        .xc-detail-text-block p {
-          font-family: var(--font-body);
-          font-weight: 400;
-          font-size: 16px;
-          line-height: 1.2em;
-          color: #121212;
-          margin: 0;
+        .xc-wp-content p {
+          margin: 0 0 24px;
         }
-        .xc-detail-text-block ul {
-          margin: 0;
-          padding-left: 20px;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-        .xc-detail-text-block li {
-          font-family: var(--font-body);
-          font-weight: 400;
-          font-size: 16px;
-          line-height: 1.2em;
-          color: #121212;
-        }
-        .xc-detail-text-block strong {
+        .xc-wp-content h2 {
           font-family: var(--font-heading);
-          font-weight: 500;
+          font-size: 32px;
+          line-height: 1.25em;
+          margin: 44px 0 18px;
+          color: #121212;
         }
-        .xc-detail-tall-img-wrap {
-          width: 100%;
-          height: 130vh;
+        .xc-wp-content h3 {
+          font-family: var(--font-heading);
+          font-size: 26px;
+          line-height: 1.3em;
+          margin: 36px 0 14px;
+          color: #121212;
+        }
+        .xc-wp-content ul,
+        .xc-wp-content ol {
+          margin: 0 0 24px;
+          padding-left: 28px;
+        }
+        .xc-wp-content li {
+          margin-bottom: 10px;
+        }
+        .xc-wp-content img {
+          max-width: 100%;
+          height: auto;
           border-radius: 10px;
-          overflow: hidden;
-          position: relative;
+          margin: 28px 0;
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
         }
-        .xc-detail-tall-img-wrap img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          object-position: center;
-          display: block;
+        .xc-wp-content a {
+          color: #722F37;
+          text-decoration: underline;
+          text-underline-offset: 3px;
         }
-        .xc-detail-mid-img-wrap {
-          width: 100%;
-          max-width: 812px;
-          aspect-ratio: 0.970131 / 1;
-          border-radius: 10px;
-          overflow: hidden;
-          position: relative;
+        .xc-wp-content blockquote {
+          border-left: 4px solid #722F37;
+          background: #f0f0ed;
+          padding: 18px 24px;
+          margin: 30px 0;
+          border-radius: 0 8px 8px 0;
+          font-style: italic;
         }
-        .xc-detail-mid-img-wrap img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          object-position: center;
-          display: block;
+        .xc-wp-content strong {
+          font-weight: 600;
+          color: #121212;
         }
 
-        /* Related Articles Section */
+        /* Related Articles */
         .xc-detail-related-section {
           width: 100%;
-          padding: 100px 35px 50px;
+          padding: 60px 35px 100px;
           display: flex;
           justify-content: center;
-          align-items: center;
+          border-top: 1px solid #e0e0de;
         }
         .xc-detail-related-container {
           width: 100%;
           max-width: 1200px;
           display: flex;
           flex-direction: column;
-          align-items: center;
-          gap: 60px;
+          gap: 40px;
         }
         .xc-detail-related-header {
-          width: 100%;
           display: flex;
-          flex-direction: row;
           justify-content: space-between;
-          align-items: center;
-        }
-        .xc-detail-related-title {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
+          align-items: flex-end;
         }
         .xc-detail-related-title-bold {
           font-family: var(--font-heading);
-          font-weight: 500;
-          font-size: 53px;
-          line-height: 1.09em;
-          text-transform: uppercase;
-          color: #121212;
+          font-size: 38px;
           margin: 0;
         }
-        .xc-detail-related-title-reg {
-          font-family: var(--font-body);
-          font-weight: 400;
-          font-size: 53px;
-          line-height: 1.09em;
-          text-transform: uppercase;
-          color: #121212;
-          margin: 0;
-        }
-        .xc-detail-related-right {
-          max-width: 412px;
-          padding-right: 28px;
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 15px;
-        }
-        .xc-detail-related-right p {
-          font-family: var(--font-heading);
-          font-weight: 500;
-          font-size: 23px;
-          line-height: 1.2em;
-          color: #121212;
-          margin: 0;
-        }
-        .xc-detail-view-all-btn {
-          height: 53px;
-          padding: 14px 28px;
-          background-color: #121212;
-          border-radius: 100px;
-          text-decoration: none;
-          position: relative;
-          overflow: hidden;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-        }
-        .xc-detail-view-all-btn-bg {
-          position: absolute;
-          left: 0;
-          right: 0;
-          bottom: -55px;
-          height: 50px;
-          background-color: #313131;
-          border-radius: 99px;
-          transition: bottom 0.35s cubic-bezier(0.22, 1, 0.36, 1), height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-          z-index: 1;
-        }
-        .xc-detail-view-all-btn:hover .xc-detail-view-all-btn-bg {
-          bottom: 0;
-          height: 75px;
-        }
-        .xc-detail-view-all-btn span {
-          position: relative;
-          z-index: 2;
-          font-family: var(--font-body);
-          font-weight: 400;
-          font-size: 16px;
-          line-height: 1.7em;
-          color: #c1c1be;
-        }
-
-        /* 3-Column Dark Related Cards Grid */
         .xc-blog-related-grid {
-          width: 100%;
           display: grid;
-          grid-template-columns: repeat(3, minmax(50px, 1fr));
-          gap: 20px;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 30px;
         }
         .xc-blog-related-card {
-          width: 100%;
+          background: #ffffff;
+          border-radius: 12px;
+          overflow: hidden;
+          text-decoration: none;
+          color: inherit;
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+          transition: transform 0.3s ease, box-shadow 0.3s ease;
           display: flex;
           flex-direction: column;
-          text-decoration: none;
-          cursor: pointer;
+        }
+        .xc-blog-related-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
         }
         .xc-blog-related-img-wrap {
           width: 100%;
-          aspect-ratio: 1.5 / 1;
-          border-radius: 10px 10px 0 0;
+          aspect-ratio: 16 / 10;
           overflow: hidden;
-          position: relative;
+          background: #e5e5e5;
         }
-        .xc-blog-related-img {
+        .xc-blog-related-img-wrap img {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          object-position: center;
           display: block;
-          transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+          transition: transform 0.4s ease;
         }
-        .xc-blog-related-card:hover .xc-blog-related-img {
-          transform: scale(1.1);
-        }
-        .xc-blog-related-arrow-pos {
-          position: absolute;
-          bottom: 5px;
-          right: 5px;
-          z-index: 2;
+        .xc-blog-related-card:hover .xc-blog-related-img-wrap img {
+          transform: scale(1.05);
         }
         .xc-blog-related-body {
-          width: 100%;
-          background-color: #121212;
-          border-radius: 0 0 10px 10px;
-          padding: 24px 20px;
+          padding: 20px;
           display: flex;
           flex-direction: column;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: 20px;
+          gap: 12px;
           flex: 1;
         }
-        .xc-blog-related-top {
-          width: 100%;
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 11px;
-        }
-        .xc-blog-related-tag-row {
-          display: inline-flex;
-          flex-direction: row;
-          align-items: center;
-          gap: 6px;
-        }
-        .xc-blog-related-tag-row img {
-          width: 14px;
-          height: 14px;
-          display: block;
-        }
-        .xc-blog-related-tag-row span {
-          font-family: var(--font-body);
-          font-weight: 400;
-          font-size: 14px;
-          line-height: 1.5em;
-          color: #c1c1be;
-        }
-        .xc-blog-related-top h3 {
+        .xc-blog-related-body h3 {
           font-family: var(--font-heading);
-          font-weight: 500;
-          font-size: 23px;
-          line-height: 1.2em;
-          color: #c1c1be;
+          font-size: 20px;
+          line-height: 1.3em;
           margin: 0;
+          color: #121212;
         }
-        .xc-blog-related-meta-row {
-          display: flex;
-          flex-direction: row;
-          align-items: center;
-          gap: 14px;
-          width: 100%;
-        }
-        .xc-blog-related-meta-item {
+        .xc-blog-back-btn {
           display: inline-flex;
-          flex-direction: row;
           align-items: center;
-          gap: 6px;
-        }
-        .xc-blog-related-meta-item img {
-          width: 14px;
-          height: 14px;
-          display: block;
-        }
-        .xc-blog-related-meta-item span {
-          font-family: var(--font-body);
-          font-weight: 400;
+          gap: 8px;
+          padding: 10px 22px;
+          border-radius: 999px;
+          background: #121212;
+          color: #fff;
+          text-decoration: none;
           font-size: 14px;
-          line-height: 1.5em;
-          color: #c1c1be;
-          white-space: pre;
+          font-weight: 500;
+          transition: background-color 0.2s ease;
         }
-        .xc-blog-related-meta-divider {
-          width: 1px;
-          height: 16px;
-          background-color: rgba(170, 169, 165, 0.42);
+        .xc-blog-back-btn:hover {
+          background: #722F37;
         }
 
-        /* =========================================
-           RESPONSIVE BREAKPOINTS
-           ========================================= */
-        @media (max-width: 1199px) {
-          .xc-blog-index-section {
-            padding: 150px 25px 50px;
-          }
-          .xc-blog-index-hero h2 {
-            font-size: 60px;
-          }
-          .xc-blog-card-text-group h3 {
-            font-size: 34px;
-          }
-          .xc-detail-hero-section {
-            padding: 150px 25px 50px;
-          }
-          .xc-detail-title-group h1 {
-            font-size: 64px;
-          }
-          .xc-detail-body-section {
-            padding: 70px 25px 80px;
-          }
-          .xc-detail-related-section {
-            padding: 80px 25px 50px;
-          }
-          .xc-blog-related-grid {
-            grid-template-columns: repeat(2, minmax(50px, 1fr));
-          }
-        }
-
-        @media (max-width: 809px) {
-          .xc-blog-index-section {
-            padding: 120px 15px 50px;
-          }
-          .xc-blog-index-hero h2 {
-            font-size: clamp(30px, 8vw, 44px);
-          }
+        /* Responsive Breakpoints */
+        @media (max-width: 960px) {
           .xc-blog-index-content {
-            flex-direction: column;
-            gap: 50px;
-          }
-          .xc-blog-cards-col {
-            width: 100%;
-            flex: none;
-            gap: 40px;
-          }
-          .xc-blog-card-row {
-            flex-direction: column;
-            gap: 20px;
-          }
-          .xc-blog-card-img-wrap {
-            width: 100%;
-            max-width: 100%;
-            flex: none;
-          }
-          .xc-blog-card-body {
-            width: 100%;
-            max-width: 100%;
-            flex: none;
-          }
-          .xc-blog-card-text-group {
-            gap: 20px;
-          }
-          .xc-blog-card-text-group h3 {
-            font-size: 26px;
+            flex-direction: column-reverse;
           }
           .xc-blog-sidebar {
             width: 100%;
-            max-width: 100%;
-            padding: 0;
-            position: relative;
-            top: 0;
-            align-items: flex-start;
+            position: static;
           }
-          .xc-blog-sidebar-inner {
-            max-width: 100%;
-            gap: 25px;
-          }
-          .xc-detail-hero-section {
-            padding: 120px 15px 50px;
-          }
-          .xc-detail-title-group h1 {
-            font-size: clamp(30px, 8vw, 44px);
-            letter-spacing: -1.5px;
-          }
-          .xc-detail-subtitle {
-            font-size: 18px;
-          }
-          .xc-detail-hero-img-wrap {
-            height: clamp(260px, 50vh, 560px);
-          }
-          .xc-detail-sticky-bar-inner {
-            padding: 0 15px;
-          }
-          .xc-detail-body-section {
-            padding: 50px 15px 60px;
-          }
-          .xc-detail-tall-img-wrap {
-            height: clamp(320px, 65vh, 680px);
-          }
-          .xc-detail-related-section {
-            padding: 60px 15px 40px;
-          }
-          .xc-detail-related-header {
+          .xc-blog-card-row {
             flex-direction: column;
-            align-items: flex-start;
-            gap: 24px;
           }
-          .xc-detail-related-title-bold,
-          .xc-detail-related-title-reg {
-            font-size: 38px;
-          }
-          .xc-detail-related-right {
-            padding-right: 0;
+          .xc-blog-card-img-wrap {
+            width: 100%;
+            flex: none;
           }
           .xc-blog-related-grid {
             grid-template-columns: 1fr;
           }
-        }
-
-        @media (max-height: 550px) {
-          .xc-blog-index-section,
-          .xc-detail-hero-section {
-            padding: 95px 15px 40px !important;
+          .xc-detail-title-group h1 {
+            font-size: 36px;
           }
         }
       `}</style>
 
-      {isDetailView ? (
+      {isDetailView && activeArticle ? (
         /* =========================================================
-           VIEW 2: ARTICLE DETAIL (/article-1/understanding-framer-cms)
+           VIEW 2: ARTICLE DETAIL (/blog/:slug)
            ========================================================= */
         <>
-          {/* Hero Section */}
           <section className="xc-detail-hero-section">
             <div className="xc-detail-hero-container">
               <div className="xc-detail-hero-top">
+                <Link to="/blog" className="xc-detail-cat-pill">
+                  <span>{activeArticle.tag}</span>
+                </Link>
                 <div className="xc-detail-title-group">
-                  <a href="/blog" onClick={openIndexPage} className="xc-detail-cat-pill">
-                    <span>Metal Cards</span>
-                  </a>
-                  <h1>Understanding Business Card Categories</h1>
+                  <h1>{activeArticle.title}</h1>
                 </div>
-                <p className="xc-detail-subtitle">
-                  An overview of Business card categories, their benefits, and popular materials.
-                </p>
+                {activeArticle.excerpt && (
+                  <p className="xc-detail-subtitle">{activeArticle.excerpt}</p>
+                )}
+                <div className="xc-detail-meta-line">
+                  <span>{activeArticle.date}</span>
+                  <span>•</span>
+                  <span>{activeArticle.readTime}</span>
+                </div>
               </div>
 
-              <div className="xc-detail-hero-img-wrap">
-                <img
-                  src={getAsset('blog-article-hero-banner.jpg')}
-                  alt="Understanding Business Card Categories"
-                />
-              </div>
+              {activeArticle.image && (
+                <div className="xc-detail-hero-img-wrap">
+                  <img src={activeArticle.image} alt={activeArticle.title} />
+                </div>
+              )}
             </div>
           </section>
 
           {/* Sticky Scroll Progress Bar */}
           <div className="xc-detail-sticky-bar">
             <div className="xc-detail-sticky-bar-inner">
-              <p>Now reading: Understanding Framer CMS</p>
+              <p>Now reading: {activeArticle.title}</p>
+              <Link to="/blog" className="xc-blog-back-btn">
+                ← All Articles
+              </Link>
             </div>
             <div
               className="xc-detail-sticky-progress"
@@ -1078,116 +1047,164 @@ export default function BlogPage() {
             />
           </div>
 
-          {/* Top Line */}
-          <div className="xc-detail-top-line-wrap">
-            <div className="xc-detail-top-line" />
-          </div>
-
-          {/* Article Details Content */}
+          {/* Article Body Content */}
           <section className="xc-detail-body-section">
             <div className="xc-detail-body-container">
-              <div className="xc-detail-text-block">
-                <p>
-                  In the ever-evolving digital landscape, having a stunning website is no longer a luxury; it’s a necessity. Whether you’re a freelancer, creative agency, or a small business owner, your online presence can make or break your brand. Enter Framer — the powerful, no-code website builder that empowers you to create visually captivating websites without needing to dive into the complexities of coding
-                </p>
-                <p>Key benefits.</p>
-                <p>
-                  Gone are the days of wrestling with lines of code. With Framer&apos;s intuitive visual interface, you can drag and drop elements to design pixel-perfect websites. This means you can focus on creativity and user experience while Framer automatically generates the clean, production-ready code for you.
-                </p>
-                <p>
-                  In a world where users access the internet from various devices, ensuring that your website looks great everywhere is crucial. Framer automatically creates responsive designs that adapt seamlessly across desktop, tablet, and mobile devices, so you can reach your audience no matter how they access your content.
-                </p>
-                <p>
-                  Managing content can be a hassle, but not with Framer! Their integrated CMS allows you to create custom content structures and manage your site’s content dynamically. Say goodbye to developer bottlenecks; you have full control to add, edit, and update content whenever you need.
-                </p>
-                <p>
-                  Engagement is key in today’s web experience, and Framer makes it easy to add sophisticated animations and interactions. From simple hover effects to complex scroll-triggered animations, you can create a dynamic and interactive user experience that keeps visitors engaged longer.
-                </p>
-              </div>
-
-              <div className="xc-detail-tall-img-wrap">
-                <img
-                  src={getAsset('blog-laser-cut-finishes.jpg')}
-                  alt="Article visual"
-                />
-              </div>
-
-              <div className="xc-detail-mid-img-wrap">
-                <img
-                  src={getAsset('blog-article-detail-tall.jpg')}
-                  alt="Article detail visual"
-                />
-              </div>
-
-              <div className="xc-detail-text-block">
-                <p>
-                  Framer offers fast, reliable hosting that ensures your site is always up and running. With built-in SSL encryption and automated backups, you can focus on creating without worrying about the technical details. Framer provides built-in SEO tools to help you optimize your website for search engines. Easily edit meta tags, create clean URLs, and generate XML sitemaps to ensure your site ranks higher on search engine results, driving organic traffic to your business.
-                </p>
-                <p>Why should use Flowmance</p>
-                <ul>
-                  <li>Growth comes from steady progress and smart decisions</li>
-                  <li>Our team blends creativity with strategy to deliver results that matter</li>
-                  <li>We build lasting partnerships through trust, quality, and innovation</li>
-                </ul>
-                <p>
-                  Ready to elevate your website game? With Framer the possibilities are endless. Whether you’re designing a portfolio, an online store, or a blog, you’ll have all the tools you need to create a beautiful, functional website that stands out from the competition.
-                </p>
-                <p>
-                  Don’t let technical barriers hold you back—join the growing community of creatives using Framer to bring their visions to life.
-                </p>
-                <p>
-                  Start your journey with <strong>Framer </strong>today and unlock the full potential of your online presence!
-                </p>
-                <p>
-                  Where innovation meets insight, knowledge becomes the key to unlocking tomorrow&apos;s potential.
-                </p>
-                <p>
-                  Enter Framer — the powerful, no-code website builder that empowers you to create visually captivating websites without needing to dive into the complexities of coding.
-                </p>
-              </div>
+              <div
+                className="xc-wp-content"
+                dangerouslySetInnerHTML={{ __html: activeArticle.content }}
+              />
             </div>
           </section>
 
-          {/* Divider Line */}
-          <div className="xc-blog-divider-container">
-            <div className="xc-blog-divider-line" />
-          </div>
-
-          {/* Related Articles Section */}
+          {/* Related Articles */}
           <section className="xc-detail-related-section">
             <div className="xc-detail-related-container">
               <div className="xc-detail-related-header">
-                <div className="xc-detail-related-title">
-                  <h2 className="xc-detail-related-title-bold">Related</h2>
-                  <h2 className="xc-detail-related-title-reg">Articles</h2>
-                </div>
-
-                <div className="xc-detail-related-right">
-                  <p>
-                    For readers focused on staying at the forefront of personal &amp; brand identity.
+                <div>
+                  <h2 className="xc-detail-related-title-bold">Related Articles</h2>
+                  <p style={{ margin: '6px 0 0', color: '#666', fontSize: '15px' }}>
+                    Explore more brand identity insights from Xtreme Cardz.
                   </p>
-                  <a href="/blog" onClick={openIndexPage} className="xc-detail-view-all-btn">
-                    <div className="xc-detail-view-all-btn-bg" />
-                    <span>View all articles</span>
-                  </a>
                 </div>
+                <Link to="/blog" className="xc-blog-back-btn">
+                  View all articles
+                </Link>
               </div>
 
               <div className="xc-blog-related-grid">
-                {ARTICLES.map((article) => (
-                  <a
-                    key={article.id}
-                    href="/blog/understanding-business-card-categories"
-                    onClick={openDetailPage}
-                    className="xc-blog-related-card"
+                {articles
+                  .filter((a) => a.slug !== activeArticle.slug)
+                  .slice(0, 3)
+                  .map((rel) => (
+                    <Link
+                      key={rel.id}
+                      to={`/${rel.slug}`}
+                      className="xc-blog-related-card"
+                      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    >
+                      <div className="xc-blog-related-img-wrap">
+                        {rel.image ? (
+                          <img
+                            src={rel.image}
+                            alt={rel.title}
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              background: 'linear-gradient(135deg, #222, #141414)'
+                            }}
+                          />
+                        )}
+                      </div>
+                      <div className="xc-blog-related-body">
+                        <h3>{rel.title}</h3>
+                        <span style={{ fontSize: '13px', color: '#888', marginTop: 'auto' }}>
+                          {rel.date} • {rel.readTime}
+                        </span>
+                      </div>
+                    </Link>
+                  ))}
+              </div>
+            </div>
+          </section>
+        </>
+      ) : (
+        /* =========================================================
+           VIEW 1: ALL ARTICLES (/blog)
+           ========================================================= */
+        <section className="xc-blog-index-section">
+          <div className="xc-blog-index-container">
+            <div className="xc-blog-index-hero">
+              <h2>Xtreme Insights</h2>
+              <p>Explore articles, brand guidelines, and identity architecture.</p>
+              <div className="xc-blog-search-wrap">
+                <input
+                  type="text"
+                  placeholder="Search articles, topics, materials..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setVisibleCount(6);
+                  }}
+                  className="xc-blog-search-input"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="xc-blog-search-clear"
+                    title="Clear search"
                   >
-                    <div className="xc-blog-related-img-wrap">
-                      <img
-                        src={article.image}
-                        alt={article.title}
-                        className="xc-blog-related-img"
-                      />
-                      <div className="xc-blog-related-arrow-pos">
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="xc-blog-index-content">
+              {/* Left Column: Article Cards */}
+              <div className="xc-blog-cards-col">
+                {filteredArticles.length === 0 ? (
+                  <div style={{ padding: '60px 20px', textAlign: 'center', color: '#666' }}>
+                    <p style={{ fontSize: '18px', fontWeight: 500, margin: '0 0 8px' }}>
+                      No articles match "{searchQuery}"
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setSelectedCategory('All');
+                      }}
+                      style={{
+                        background: '#121212',
+                        color: '#fff',
+                        border: 'none',
+                        borderRadius: '6px',
+                        padding: '8px 16px',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                        marginTop: '10px'
+                      }}
+                    >
+                      Reset Filter
+                    </button>
+                  </div>
+                ) : (
+                  filteredArticles.slice(0, visibleCount).map((article) => (
+                    <Link
+                      key={article.id}
+                      to={`/${article.slug}`}
+                      className="xc-blog-card-row"
+                      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    >
+                      <div className="xc-blog-card-img-wrap">
+                        {article.image ? (
+                          <img
+                            src={article.image}
+                            alt={article.title}
+                            className="xc-blog-card-img"
+                            loading="eager"
+                            decoding="async"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              background: 'linear-gradient(135deg, #222, #141414)'
+                            }}
+                          />
+                        )}
+                        <div className="xc-blog-card-top-bar" style={{ justifyContent: 'flex-end' }}>
                         <div className="xc-blog-arrow-box">
                           <img
                             src={ARROW_ICON}
@@ -1203,146 +1220,63 @@ export default function BlogPage() {
                       </div>
                     </div>
 
-                    <div className="xc-blog-related-body">
-                      <div className="xc-blog-related-top">
-                        <div className="xc-blog-related-tag-row">
-                          <img src={LIGHT_TAG_ICON} alt="" />
-                          <span>{article.tag}</span>
-                        </div>
-                        <h3>{article.title}</h3>
-                      </div>
-
-                      <div className="xc-blog-related-meta-row">
-                        <div className="xc-blog-related-meta-item">
-                          <img src={LIGHT_META_ICON} alt="" />
+                    <div className="xc-blog-card-body">
+                      <div className="xc-blog-meta-row">
+                        <div className="xc-blog-meta-item">
+                          <img src={DARK_CALENDAR_ICON} alt="" />
                           <span>{article.date}</span>
                         </div>
-                        <div className="xc-blog-related-meta-divider" />
-                        <div className="xc-blog-related-meta-item">
-                          <img src={LIGHT_META_ICON} alt="" />
-                          <span>{article.readTimeLabel || article.readTime}</span>
+                        <div className="xc-blog-meta-divider" />
+                        <div className="xc-blog-meta-item">
+                          <img src={DARK_CLOCK_ICON} alt="" />
+                          <span>{article.readTime}</span>
                         </div>
+                      </div>
+
+                      <div className="xc-blog-card-text-group">
+                        <h3>{article.title}</h3>
+                        <p>{article.excerpt}</p>
                       </div>
                     </div>
-                  </a>
-                ))}
-              </div>
-            </div>
-          </section>
-        </>
-      ) : (
-        /* =========================================================
-           VIEW 1: ALL ARTICLES (/article-1)
-           ========================================================= */
-        <>
-          <section className="xc-blog-index-section" id="hero">
-            <div className="xc-blog-index-container">
-              <div className="xc-blog-index-hero">
-                <h2>All Articles</h2>
-              </div>
+                  </Link>
+                )))}
 
-              <div className="xc-blog-index-content">
-                {/* Left Column: 6 Article Cards + Load More Button */}
-                <div className="xc-blog-cards-col">
-                  {ARTICLES.map((article) => (
-                    <a
-                      key={article.id}
-                      href="/blog/understanding-business-card-categories"
-                      onClick={openDetailPage}
-                      className="xc-blog-card-row"
-                    >
-                      <div className="xc-blog-card-img-wrap">
-                        <img
-                          src={article.image}
-                          alt={article.title}
-                          className="xc-blog-card-img"
-                        />
-                        <div className="xc-blog-card-top-bar">
-                          <div className="xc-blog-tag-pill">
-                            <span>{article.tag}</span>
-                          </div>
-                          <div className="xc-blog-arrow-box">
-                            <img
-                              src={ARROW_ICON}
-                              alt=""
-                              className="xc-blog-arrow-icon-primary"
-                            />
-                            <img
-                              src={ARROW_ICON}
-                              alt=""
-                              className="xc-blog-arrow-icon-secondary"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="xc-blog-card-body">
-                        <div className="xc-blog-meta-row">
-                          <div className="xc-blog-meta-item">
-                            <img src={DARK_CALENDAR_ICON} alt="" />
-                            <span>{article.date}</span>
-                          </div>
-                          <div className="xc-blog-meta-divider" />
-                          <div className="xc-blog-meta-item">
-                            <img src={DARK_CLOCK_ICON} alt="" />
-                            <span>{article.readTimeLabel || article.readTime}</span>
-                          </div>
-                        </div>
-
-                        <div className="xc-blog-card-text-group">
-                          <h3>{article.title}</h3>
-                          <p>{article.excerpt}</p>
-                        </div>
-                      </div>
-                    </a>
-                  ))}
-
+                {visibleCount < filteredArticles.length && (
                   <button
                     type="button"
                     className="xc-blog-load-more-btn"
-                    onClick={openDetailPage}
+                    onClick={() => setVisibleCount((prev) => prev + 6)}
                   >
-                    Load More
+                    Load More Articles
                   </button>
-                </div>
-
-                {/* Right Column: Sticky All Categories Sidebar */}
-                <aside className="xc-blog-sidebar">
-                  <div className="xc-blog-sidebar-inner">
-                    <div className="xc-blog-sidebar-heading">
-                      <h2 className="xc-blog-sidebar-heading-bold">All</h2>
-                      <h2 className="xc-blog-sidebar-heading-reg">Categories</h2>
-                    </div>
-
-                    <div className="xc-blog-categories-grid">
-                      {CATEGORIES.map((category) => (
-                        <a
-                          key={category}
-                          href="/blog"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          }}
-                          className="xc-blog-category-btn"
-                        >
-                          <div className="xc-blog-category-btn-bg" />
-                          <div className="xc-blog-category-btn-text-wrap">
-                            <span className="xc-blog-category-btn-text">{category}</span>
-                            <div className="xc-blog-category-btn-line" />
-                          </div>
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                </aside>
+                )}
               </div>
-            </div>
-          </section>
 
-          <div className="xc-blog-divider-container">
-            <div className="xc-blog-divider-line" />
+              {/* Right Column: Sticky Categories */}
+              <aside className="xc-blog-sidebar">
+                <div className="xc-blog-sidebar-inner">
+                  <h3 className="xc-blog-sidebar-heading-bold">Categories</h3>
+                  <div className="xc-blog-categories-grid">
+                    {categories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => {
+                          setSelectedCategory(cat);
+                          setVisibleCount(6);
+                        }}
+                        className={`xc-blog-category-btn ${selectedCategory === cat ? 'active' : ''}`}
+                      >
+                        <span>{cat}</span>
+                        {selectedCategory === cat && <span>✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </aside>
+            </div>
           </div>
-        </>
+        </section>
       )}
     </div>
   );

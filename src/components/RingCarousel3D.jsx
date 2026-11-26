@@ -1,18 +1,21 @@
 import { getAsset } from '../assets/assetUrl';
 import React, { useRef, useEffect, useState } from 'react';
 import gsap from 'gsap';
+import op2Img from '../assets/op2.webp';
+import blackImg from '../assets/black.webp';
+import black1Img from '../assets/black1.webp';
 
 const CARDS = [
-  { id: 0, title: 'NOVA', img: getAsset('ring-card-nova.jpg') },
-  { id: 1, title: 'NOVA', img: getAsset('ring-card-seplat.jpg') },
-  { id: 2, title: 'NOVA', img: getAsset('ring-card-invera.jpg') },
-  { id: 3, title: 'Optiva Capital', img: getAsset('card-metal-business-front.png') },
+  { id: 0, title: 'NOVA', img: blackImg },
+  { id: 1, title: 'Seplat', img: getAsset('ring-card-seplat.jpg') },
+  { id: 2, title: 'Invera Energy', img: black1Img },
+  { id: 3, title: 'Optiva Capital', img: op2Img },
   { id: 4, title: 'Mortana', img: getAsset('ring-card-ikeja-electric.jpg') },
-  { id: 5, title: 'Capri Island', img: getAsset('ring-card-rainoil.jpg') },
+  { id: 5, title: 'Rainoil', img: getAsset('ring-card-rainoil.jpg') },
   { id: 6, title: 'Herloom', img: getAsset('ring-card-optiva.jpg') },
-  { id: 7, title: 'Herloom', img: getAsset('ring-card-iogc.png') },
-  { id: 8, title: 'Herloom', img: getAsset('ring-card-tvc.png') },
-  { id: 9, title: 'Moir', img: getAsset('ring-card-sapetro.jpg') }
+  { id: 7, title: 'IOGC Petroleum', img: getAsset('ring-card-iogc.png') },
+  { id: 8, title: 'TVC Communications', img: getAsset('ring-card-tvc.png') },
+  { id: 9, title: 'Sapetro Oil', img: getAsset('ring-card-sapetro.jpg') }
 ];
 
 export default function RingCarousel3D({ onSelectCard }) {

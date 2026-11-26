@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, RefreshCw, X, MessageSquare, Sparkles } from 'lucide-react';
+import { Send, Bot, User, RefreshCw, X, MessageSquare } from 'lucide-react';
 
 const SUGGESTIONS = [
   'What can you do?',
@@ -90,13 +90,13 @@ export default function GtAiAssistant({ onOpenQuote }) {
       <style>{`
         @keyframes gtGlowPulse {
           0% {
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45), 0 0 16px rgba(16, 185, 129, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45), 0 0 16px rgba(114, 47, 55, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.45);
           }
           50% {
-            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55), 0 0 28px rgba(52, 211, 153, 0.75), inset 0 2px 3px rgba(255, 255, 255, 0.6);
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55), 0 0 28px rgba(163, 56, 78, 0.75), inset 0 2px 3px rgba(255, 255, 255, 0.6);
           }
           100% {
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45), 0 0 16px rgba(16, 185, 129, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45), 0 0 16px rgba(114, 47, 55, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.45);
           }
         }
         @keyframes gtShineRotate {
@@ -134,7 +134,7 @@ export default function GtAiAssistant({ onOpenQuote }) {
               backgroundColor: '#ffffff',
               borderRadius: '24px',
               border: '1px solid rgba(19, 21, 21, 0.1)',
-              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(16, 185, 129, 0.15)',
+              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(114, 47, 55, 0.18)',
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
@@ -149,7 +149,7 @@ export default function GtAiAssistant({ onOpenQuote }) {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '16px 20px',
-                background: 'linear-gradient(135deg, #131515 0%, #1c221f 60%, #064e3b 100%)',
+                background: 'linear-gradient(135deg, #131515 0%, #241117 60%, #4a0d17 100%)',
                 color: '#ffffff',
                 borderBottom: '1px solid rgba(255, 255, 255, 0.08)'
               }}
@@ -160,12 +160,12 @@ export default function GtAiAssistant({ onOpenQuote }) {
                     width: '38px',
                     height: '38px',
                     borderRadius: '50%',
-                    background: 'radial-gradient(circle at 35% 30%, #34d399 0%, #10b981 35%, #064e3b 75%, #000000 100%)',
+                    background: 'radial-gradient(circle at 35% 30%, #a3384e 0%, #722f37 35%, #42111a 75%, #000000 100%)',
                     color: '#ffffff',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    boxShadow: '0 2px 10px rgba(16, 185, 129, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.6)'
+                    boxShadow: '0 2px 10px rgba(114, 47, 55, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.6)'
                   }}
                 >
                   <Bot size={20} strokeWidth={2.2} />
@@ -189,7 +189,7 @@ export default function GtAiAssistant({ onOpenQuote }) {
                           width: '100%',
                           height: '100%',
                           borderRadius: '50%',
-                          backgroundColor: '#34d399',
+                          backgroundColor: '#c44560',
                           animation: 'gtOnlinePing 2s infinite'
                         }}
                       />
@@ -199,7 +199,7 @@ export default function GtAiAssistant({ onOpenQuote }) {
                           width: '8px',
                           height: '8px',
                           borderRadius: '50%',
-                          backgroundColor: '#10b981'
+                          backgroundColor: '#722f37'
                         }}
                       />
                     </span>
@@ -288,7 +288,7 @@ export default function GtAiAssistant({ onOpenQuote }) {
                         width: '28px',
                         height: '28px',
                         borderRadius: '50%',
-                        background: 'radial-gradient(circle at 35% 30%, #34d399 0%, #10b981 40%, #064e3b 80%, #000000 100%)',
+                        background: 'radial-gradient(circle at 35% 30%, #a3384e 0%, #722f37 40%, #42111a 80%, #000000 100%)',
                         color: '#ffffff',
                         display: 'flex',
                         alignItems: 'center',
@@ -443,13 +443,13 @@ export default function GtAiAssistant({ onOpenQuote }) {
                   gap: '6px',
                   padding: '10px 18px',
                   borderRadius: '50px',
-                  background: 'linear-gradient(135deg, #10b981 0%, #059669 50%, #064e3b 100%)',
+                  background: 'linear-gradient(135deg, #8b1e3f 0%, #722f37 50%, #4a0d17 100%)',
                   color: '#ffffff',
                   border: 'none',
                   fontSize: '13px',
                   fontWeight: 600,
                   cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
+                  boxShadow: '0 4px 12px rgba(114, 47, 55, 0.35)',
                   transition: 'transform 0.15s ease, filter 0.15s ease'
                 }}
                 onMouseEnter={(e) => (e.currentTarget.style.filter = 'brightness(1.1)')}
@@ -469,31 +469,30 @@ export default function GtAiAssistant({ onOpenQuote }) {
               type="button"
               onClick={() => setIsOpen(true)}
               style={{
-                padding: '7px 14px',
+                padding: '7px 16px',
                 backgroundColor: '#ffffff',
                 borderRadius: '50px',
                 boxShadow: '0 6px 20px rgba(0, 0, 0, 0.15)',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
+                border: '1px solid rgba(114, 47, 55, 0.28)',
                 fontSize: '12.5px',
                 fontWeight: 600,
                 color: '#131515',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px',
+                justifyContent: 'center',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease',
                 whiteSpace: 'nowrap'
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.transform = 'translateY(-2px)';
-                e.currentTarget.style.borderColor = '#10b981';
+                e.currentTarget.style.borderColor = '#722F37';
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.3)';
+                e.currentTarget.style.borderColor = 'rgba(114, 47, 55, 0.28)';
               }}
             >
-              <Sparkles size={14} color="#10b981" />
               <span>Ask GT</span>
             </button>
           )}
@@ -506,8 +505,8 @@ export default function GtAiAssistant({ onOpenQuote }) {
               width: '62px',
               height: '62px',
               borderRadius: '50%',
-              /* Shining green shade and black shade gradient */
-              background: 'radial-gradient(circle at 32% 28%, #34d399 0%, #10b981 35%, #064e3b 68%, #040806 100%)',
+              /* Shining wine shade and deep shade gradient */
+              background: 'radial-gradient(circle at 32% 28%, #a3384e 0%, #722f37 35%, #42111a 68%, #0d0205 100%)',
               border: '2px solid rgba(255, 255, 255, 0.25)',
               color: '#ffffff',
               display: 'flex',
@@ -555,7 +554,7 @@ export default function GtAiAssistant({ onOpenQuote }) {
                       width: '10px',
                       height: '10px',
                       borderRadius: '50%',
-                      backgroundColor: '#34d399',
+                      backgroundColor: '#c44560',
                       border: '2px solid #000000'
                     }}
                   />

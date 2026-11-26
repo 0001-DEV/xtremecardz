@@ -426,8 +426,8 @@ export default function BlogPage({ onOpenQuote, isRootSlug = false }) {
         .xc-blog-index-hero h2 {
           font-family: var(--font-heading);
           font-weight: 500;
-          font-size: 80px;
-          line-height: 1em;
+          font-size: clamp(38px, 6.5vw, 76px);
+          line-height: 1.05em;
           letter-spacing: -0.03em;
           color: #131515;
           text-align: center;
@@ -483,11 +483,12 @@ export default function BlogPage({ onOpenQuote, isRootSlug = false }) {
           gap: 50px;
         }
         .xc-blog-cards-col {
-          flex: 1 0 0px;
-          width: 1px;
+          flex: 1 1 0%;
+          min-width: 0;
+          width: 100%;
           display: flex;
           flex-direction: column;
-          align-items: center;
+          align-items: stretch;
           gap: 30px;
         }
         .xc-blog-card-row {
@@ -746,12 +747,13 @@ export default function BlogPage({ onOpenQuote, isRootSlug = false }) {
         }
         .xc-detail-title-group h1 {
           font-family: var(--font-heading);
-          font-size: 54px;
+          font-size: clamp(28px, 5.5vw, 52px);
           line-height: 1.15em;
           letter-spacing: -0.02em;
           color: #121212;
           margin: 10px 0 0;
           text-align: center;
+          word-break: break-word;
         }
         .xc-detail-subtitle {
           font-size: 19px;
@@ -976,27 +978,222 @@ export default function BlogPage({ onOpenQuote, isRootSlug = false }) {
           background: #722F37;
         }
 
-        /* Responsive Breakpoints */
-        @media (max-width: 960px) {
+        /* =========================================
+           RESPONSIVE BREAKPOINTS
+           ========================================= */
+
+        /* 1. Desktop Half-Screen & Tablet Landscape (<= 1100px) */
+        @media (max-width: 1100px) {
+          .xc-blog-index-section {
+            padding: 130px 24px 50px;
+          }
+          .xc-blog-index-container {
+            gap: 36px;
+          }
           .xc-blog-index-content {
-            flex-direction: column-reverse;
+            flex-direction: column;
+            gap: 32px;
           }
           .xc-blog-sidebar {
             width: 100%;
             position: static;
+            order: -1;
+          }
+          .xc-blog-sidebar-inner {
+            padding: 16px 20px;
+            gap: 12px;
+            background: #ffffff;
+            border-radius: 12px;
+          }
+          .xc-blog-sidebar-heading-bold {
+            font-size: 15px;
+            font-weight: 600;
+            color: #777;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+          }
+          .xc-blog-categories-grid {
+            flex-direction: row;
+            flex-wrap: wrap;
+            gap: 8px;
+          }
+          .xc-blog-category-btn {
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: #f3f3f0;
+            font-size: 13px;
+            white-space: nowrap;
+          }
+          .xc-blog-category-btn.active {
+            background: #121212;
+            color: #ffffff;
+          }
+          .xc-blog-card-row {
+            gap: 24px;
+            padding: 20px;
+          }
+          .xc-blog-card-img-wrap {
+            flex: 0 0 280px;
+            width: 280px;
+          }
+          .xc-blog-related-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+          }
+          .xc-detail-hero-section {
+            padding: 130px 24px 35px;
+          }
+        }
+
+        /* 2. Tablet Portrait & Narrow Half-Screen (<= 820px) */
+        @media (max-width: 820px) {
+          .xc-blog-index-section {
+            padding: 120px 20px 40px;
           }
           .xc-blog-card-row {
             flex-direction: column;
+            padding: 18px;
+            gap: 16px;
           }
           .xc-blog-card-img-wrap {
             width: 100%;
             flex: none;
+            aspect-ratio: 16 / 10;
           }
-          .xc-blog-related-grid {
+          .xc-blog-card-text-group h3 {
+            font-size: 22px;
+          }
+          .xc-blog-card-text-group p {
+            font-size: 14.5px;
+            -webkit-line-clamp: 2;
+          }
+          .xc-detail-body-section {
+            padding: 35px 20px 60px;
+          }
+          .xc-detail-related-section {
+            padding: 50px 20px 70px;
+          }
+          .xc-detail-related-grid {
             grid-template-columns: 1fr;
           }
+          .xc-detail-related-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 14px;
+          }
+        }
+
+        /* 3. Mobile Screens (<= 520px) */
+        @media (max-width: 520px) {
+          .xc-blog-index-section {
+            padding: 100px 14px 36px;
+          }
+          .xc-blog-index-container {
+            gap: 24px;
+          }
+          .xc-blog-index-hero {
+            gap: 8px;
+          }
+          .xc-blog-index-hero h2 {
+            font-size: 34px;
+          }
+          .xc-blog-index-hero p {
+            font-size: 15px;
+          }
+          .xc-blog-search-wrap {
+            margin-top: 8px;
+          }
+          .xc-blog-search-input {
+            padding: 11px 38px 11px 16px;
+            font-size: 14px;
+          }
+          .xc-blog-sidebar-inner {
+            padding: 12px 14px;
+          }
+          .xc-blog-categories-grid {
+            gap: 6px;
+          }
+          .xc-blog-category-btn {
+            padding: 6px 12px;
+            font-size: 12.5px;
+          }
+          .xc-blog-card-row {
+            padding: 14px;
+            gap: 14px;
+            border-radius: 12px;
+          }
+          .xc-blog-card-text-group h3 {
+            font-size: 19px;
+            margin: 0 0 6px;
+          }
+          .xc-blog-meta-row {
+            gap: 8px;
+            font-size: 12px;
+          }
+          .xc-blog-load-more-btn {
+            padding: 12px 28px;
+            font-size: 14px;
+            width: 100%;
+          }
+          .xc-detail-hero-section {
+            padding: 105px 14px 24px;
+          }
+          .xc-detail-hero-container {
+            gap: 22px;
+          }
+          .xc-detail-hero-top {
+            gap: 14px;
+          }
           .xc-detail-title-group h1 {
-            font-size: 36px;
+            font-size: 26px;
+            line-height: 1.2em;
+          }
+          .xc-detail-subtitle {
+            font-size: 14.5px;
+          }
+          .xc-detail-meta-line {
+            font-size: 12.5px;
+            gap: 10px;
+          }
+          .xc-detail-sticky-bar-inner {
+            padding: 8px 14px;
+            font-size: 12.5px;
+          }
+          .xc-detail-sticky-bar-inner p {
+            max-width: 58%;
+          }
+          .xc-detail-body-section {
+            padding: 24px 14px 45px;
+          }
+          .xc-wp-content {
+            font-size: 15.5px;
+            line-height: 1.65em;
+          }
+          .xc-wp-content h2 {
+            font-size: 22px;
+            margin: 28px 0 12px;
+          }
+          .xc-wp-content h3 {
+            font-size: 19px;
+            margin: 22px 0 10px;
+          }
+          .xc-wp-content blockquote {
+            padding: 12px 16px;
+            margin: 20px 0;
+            font-size: 14.5px;
+          }
+          .xc-detail-related-section {
+            padding: 30px 14px 50px;
+            gap: 24px;
+          }
+          .xc-detail-related-title-bold {
+            font-size: 25px;
+          }
+          .xc-blog-related-body {
+            padding: 14px;
+          }
+          .xc-blog-related-body h3 {
+            font-size: 17px;
           }
         }
       `}</style>
